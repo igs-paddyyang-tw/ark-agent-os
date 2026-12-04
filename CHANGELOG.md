@@ -1,5 +1,11 @@
 # Changelog — ark-agent-os
 
+## 2.2.21 (2026-12-04) —— 套件預設埠改 Agent 8888＋網站 8080
+
+- **預設 `health_port` 13030 → 8888**（13030 與 Game360 撞號）；**網站預設 8080**（只在 health_port 也是預設、且沒設 `web.port`／`WEBSITE_PORT` 時）。只有 team.yaml **沒寫** `health_port` 的部署會從 13030 改到 8888（升級前請補寫或改反向代理）
+- **網站衍生 offset `+5000` → `+1000`**（沒寫 `web.port` 時＝health_port+1000，如 33333 → 34333）；`+10000` 評估過會撞 33xxx 的 team health 而不採用。⚠️ **沒寫 `web.port` 的既有部署網站 port 會變** —— 有對外路由（cloudflared）的部署升級前先在 team.yaml 寫死現在的 `web.port`
+- 範本 `team.yaml`、`init` 網站範例、獨立網站 `PORT` 預設（原 18080）一併改；守門 1 項
+
 ## 2.2.20 (2026-11-28) —— preflight 誤報與報告送不出（slotverse 問題單）
 
 - **preflight P0 報告終於送得出去**：`run_preflight` 經 `asyncio.to_thread` 在背景執行緒跑，原本在那裡直接建 async task → `no running event loop`、coroutine 從沒被 await，**所有 P0 報告都沒送到 owner**。改由 `_submit_to_loop` 用 `run_coroutine_threadsafe` 送回 daemon 事件迴圈；找不到 loop 時降級進 log、不留 never-awaited 警告
