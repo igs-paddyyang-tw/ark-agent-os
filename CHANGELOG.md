@@ -1,5 +1,28 @@
 # Changelog — ark-agent-os
 
+## 2.2.23 (2026-12-18) —— 使用者對照表＋網站「專案進度」頁簽
+
+### 使用者對照表（Paddy 12-06 需求；規格 docs/specs/user-directory-spec.md）
+
+- **一個人一個代號**：新增 `config/users.yaml`（可選 `state/users.local.yaml` 放個資），每位使用者底下掛 TG id、網站帳號信箱、Gateway key、dispatch client；載入時驗證（同一識別碼不能掛兩人、恰好一位 `default`），不合法拒絕啟動並說改成什麼；執行中改壞會沿用上一份有效表並標 `degraded: users_yaml_invalid`
+- **四個通道都先查人**：TG（私訊／群組／選單重送）、網站（帳號模式用信箱；共用 token 登入記成 `web:token` 待認領）、Gateway（`key_id`）、dispatch（未經 API token 驗證的 `client` 不能借用 owner／operator 身分）；來源標頭加代號 `[來源：TG 私訊 · Paddy｜paddy]`、查不到 `｜?`；**沒有 `users.yaml` 時標頭與行為與 2.2.22 完全相同**
+- **對話者摘要**：每個 (instance, 使用者) 只在首輪與摘要變更時注入一行「〔對話者〕…」（≤300 字），session 重建後重給
+- **陌生人主動詢問**：私訊的陌生人第一次出現，系統（不經 LLM）問稱呼並建議代號，按「✅ 用這個／✏️ 我自己取／略過」；自我登記一律 viewer、通知 owner；自稱已存在的代號送 owner 核准；24 小時內不重問
+- **管理**：TG `/users`（owner 限定，列待認領＋按鈕登記／忽略、`/users link 代號 編號`）；CLI `ark-agent-os users list｜show｜link｜unlink｜observed｜check｜init｜promote`；套件只寫 `state/users-managed.yaml`，不回寫人手寫的 `config/users.yaml`
+- **USER.md 索引段**：範本加 `<!-- users:begin/end -->`，啟動時只同步標記之間（代號／稱呼／角色／通道種類，不含識別碼）；舊 USER.md 沒標記不動
+- TG 白名單：`allowed_users` 有名單時與對照表取聯集（owner／operator＝admin、viewer＝user），`role: blocked` 優先；`allowed_users` 為空（不限制）時不併入，避免開功能後別人突然被擋
+- `/api/health` 加 `users: {defined, observed_pending}`；守門 56 項（反證 20 處皆紅）
+### 網站「專案進度」頁簽（Paddy 12-18 需求；規格 docs/specs/github-plan-progress-spec.md）
+
+- **主選單「專案進度」**（`/progress`，知識中心與後台之間、要登入）：總覽（KPI、里程碑、燃起圖、計畫健康度）｜甘特圖（週／月、左欄固定）｜任務看板｜每日異動（12 週熱度格＋當日明細）；分頁記在網址（`?tab=gantt`）。手機版可用
+- **四種異動來源**：`origin/<branch>` commit（蒐集前 `git fetch`，不動工作樹）、`memory/daily` 段落（只取標題與第一行）、知識庫入庫紀錄與新素材、`docs/` 新增修改；同一件事跨來源只算一次
+- **對應**：規則（`T<n>`、計畫檔名、改到計畫列出的檔，熱門檔排除）→ 比對不到才單次 AI（沿用 `agent_cli.call`、後端跟 manager、快取、每日上限 5、回覆只收清單內 id）；`override` 人工校正優先
+- **觸發**：預設排程 `_builtin:progress` 23:30；網站「↻ 重新分析」與「🤖 請 agent 整理」（owner 限定，agent 呼叫 403）
+- **找不到計畫先問再產**：近 3 天同一主題 ≥3 筆卻對不到計畫 → 送拍板中心，選「產計畫」才派 manager 寫 `docs/plans` 草稿並加入追蹤；每次最多問 2 題、拒絕的不重問
+- 設定 `team.yaml` `progress:`（全部可省略；不合法時退回預設並附建議值）；CLI `ark-agent-os progress run|status|track|override`；health 加 `progress` 區塊
+- 計畫檔格式與判讀說明：`docs/guides/plan-progress.md`（進度紀錄一行裡「待：／未完」後面的代號不算完成）
+- 守門：引擎 22＋第 2 階段 13＋網頁 7 項（反證皆紅）
+
 ## 2.2.22 (2026-12-05) —— TG 409 去抖動（issue #5）
 
 - **單次 409 不再停止收訊**：2.2.11 FR-5 收到第一次 `Conflict` 就停止輪詢、降級只通報；雲端三次 409 都是單次孤立事件（網路抖動時舊 long-poll 還沒結束），服務停止收訊後要人工重啟。改成 **`channel.conflict_window_s` 秒內累積 `channel.conflict_threshold` 次才降級**（預設 300 秒／3 次），未達門檻只記 WARNING、交 PTB 照常重試；設 `conflict_threshold: 1` 可回到舊行為
