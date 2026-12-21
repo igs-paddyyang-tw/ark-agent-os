@@ -1,5 +1,12 @@
 # Changelog — ark-agent-os
 
+## 2.2.24 (2026-12-21) —— reply_file 可送 zip（內容逐項檢查）
+
+- **`.zip` 改為逐項檢查後放行**（Paddy 12-21，aidev 報告 md＋圖要打包傳）：裡面每個檔都在送檔白名單內（.md .png .pdf …）才送；有一個不是（.json .py .env、巢狀 zip、.tar…）就整包拒絕，訊息列出是哪幾項、要移除後重新打包。加密項目、路徑跳出（`../`、絕對路徑、磁碟代號）、符號連結、空包、超過 500 個檔或解開後超過 200 MB 也擋
+- 白名單收斂成單一出口 `ark_agent_os.file_guard.check_sendable` —— TG 私訊、TG topic、報告管線送檔三條路徑共用；報告管線的 `allowed_types` 覆寫同樣套用到 zip 內容（不會因打包變寬）
+- `reply_file` 工具說明補上 zip 規則；.tar／.gz／.json 等照舊不可送
+- 守門 17 項（反證 8 處皆紅：拿掉副檔名、加密、路徑、符號連結、zip 檢查、自訂白名單、TG 接線、報告管線接線任一項都會紅）
+
 ## 2.2.23 (2026-12-18) —— 使用者對照表＋網站「專案進度」頁簽
 
 ### 使用者對照表（Paddy 12-06 需求；規格 docs/specs/user-directory-spec.md）
