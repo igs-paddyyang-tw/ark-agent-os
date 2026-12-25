@@ -1,5 +1,12 @@
 # Changelog — ark-agent-os
 
+## 2.2.27 (2026-12-26) —— status 看得到實際模型與後端版本
+
+- **實際模型**：ACP session 建立時，從後端回的 `configOptions` 的 model 選項取得實名（例：`opus` → 「Opus 5.5」；沒設 model 時取後端預設的 description）。Paddy 12-26：team.yaml 寫 `opus`，終端機的 claude 解析成 5.6，但 bot 用的 claude-agent-acp 0.90.0 內建的是 5.5 —— 原本 status 只顯示設定值，看不出來
+- **後端程式版本**：記下 ACP `initialize` 回的 `agentInfo.version`（例：`claude-agent-acp 0.90.0`）
+- 出口：`/api/status`、`/api/instances` 多 `model_actual`、`backend_version`；`ark-agent-os backend status` 多「實際模型」「後端版本」兩欄（設定 opus、實際還在跑舊模型時一眼看得出要重啟）；TG `/status` 顯示 `claude·opus（Opus 5.5）`
+- 守門 5 項（反證 4 處皆紅）
+
 ## 2.2.26 (2026-12-26) —— 長回合看得見、通知不漏送（需求單 12-26 R2～R5）
 
 - **長回合標「忙碌中」**（R3）：ACP 記下這一輪送出的時間；超過 `communication.turn_soft_limit_s`（預設 600 秒，0＝關）→ health `degraded` 出現 `long_turn:<instance>:<分鐘>`，一輪結束即清 —— 看得出是「在忙」不是「當機」（12-25 nana-bot manager 一輪做 2 小時 15 分）
